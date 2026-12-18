@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="./static/icon-192.png"/>
   <link rel="apple-touch-icon" href="./static/icon-192.png"/>
   <link rel="manifest" href="./static/manifest.webmanifest"/>
-  <link rel="stylesheet" href="./static/styles.css?v=2.0.0" />
+  <link rel="stylesheet" href="./static/styles.css?v=2.1.0" />
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -118,8 +118,8 @@
           <h3 class="section-heading">Todos los subtítulos (externos e integrados)</h3>
           <div id="all-sub-tiles" class="subtitle-tiles"></div>
           <div id="language-breakdown" class="language-breakdown"></div>
-          <div class="catalog-head"><div><div class="catalog-count" id="subs-count">— películas</div><p>Las tarjetas filtran la lista. Una película puede tener más de un idioma.</p></div><div class="audit-controls"><label class="filter-label">Mostrar<select id="subs-filter"><option value="file-with">Con archivos externos</option><option value="file-without">Sin archivos externos</option><option value="file-spanish">Archivo español</option><option value="file-english">Archivo inglés</option><option value="file-both">Archivos ES + EN</option><option value="file-only-english">Archivos solo inglés</option><option value="file-only-spanish">Archivos solo español</option><option value="file-unknown">Archivos de idioma incierto</option><option value="file-unavailable">NAS sin verificar</option><option value="missing-either">Falta español o inglés</option><option value="both">Español e inglés</option><option value="spanish">Con español</option><option value="english">Con inglés</option><option value="only-english">Solo inglés</option><option value="only-spanish">Solo español</option><option value="without">Sin subtítulos detectados</option><option value="with">Con subtítulos</option><option value="unknown">Idioma sin identificar</option><option value="conflict">Etiqueta no coincide</option><option value="other">Solo otros idiomas</option><option value="all">Todas</option></select></label><div class="catalog-search"><svg><use href="#icon-search"/></svg><input id="subs-search" type="search" placeholder="Buscar película..." aria-label="Buscar películas" autocomplete="off"/></div></div></div>
-          <div id="subs-grid" class="catalog-grid"></div><div class="pagination" id="subs-pagination"></div>
+          <div id="subs-results" class="subs-results"><div class="catalog-head"><div><div class="catalog-count" id="subs-count">— películas</div><p>Las tarjetas filtran la lista. Una película puede tener más de un idioma.</p></div><div class="audit-controls"><label class="filter-label">Mostrar<select id="subs-filter"><option value="file-with">Con archivos externos</option><option value="file-without">Sin archivos externos</option><option value="file-spanish">Archivo español</option><option value="file-english">Archivo inglés</option><option value="file-both">Archivos ES + EN</option><option value="file-only-english">Archivos solo inglés</option><option value="file-only-spanish">Archivos solo español</option><option value="file-unknown">Archivos de idioma incierto</option><option value="file-unavailable">NAS sin verificar</option><option value="missing-either">Falta español o inglés</option><option value="both">Español e inglés</option><option value="spanish">Con español</option><option value="english">Con inglés</option><option value="only-english">Solo inglés</option><option value="only-spanish">Solo español</option><option value="without">Sin subtítulos detectados</option><option value="with">Con subtítulos</option><option value="unknown">Idioma sin identificar</option><option value="conflict">Etiqueta no coincide</option><option value="other">Solo otros idiomas</option><option value="all">Todas</option></select></label><div class="catalog-search"><svg><use href="#icon-search"/></svg><input id="subs-search" type="search" placeholder="Buscar película..." aria-label="Buscar películas" autocomplete="off"/></div></div></div>
+          <div id="subs-grid" class="catalog-grid"></div><div class="pagination" id="subs-pagination"></div></div>
         </section>
 
         <section id="view-activity" class="view">
@@ -128,7 +128,7 @@
           <div id="activity-live" class="live-grid"></div>
           <div class="section-title-row audit-title"><div><h3>Historial de películas</h3><p id="history-note" class="muted">Según el historial disponible en Plex.</p></div><label class="filter-label">Periodo<select id="history-range"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo el historial</option></select></label></div>
           <div id="activity-metrics" class="subtitle-tiles"></div>
-          <div class="analytics-grid"><article class="panel"><div class="panel-header"><h3>Actividad por usuario</h3></div><div id="user-ranking"></div></article><article class="panel"><div class="panel-header"><h3>Películas más reproducidas</h3></div><div id="top-played"></div></article></div>
+          <div class="analytics-grid"><article class="panel"><div class="panel-header"><h3>Actividad por usuario</h3><button id="manage-users" class="user-manage" type="button" aria-expanded="false">Gestionar</button></div><p class="muted user-pref-message" id="user-pref-message" role="status"></p><div id="user-ranking"></div><div id="hidden-users"></div></article><article class="panel"><div class="panel-header"><h3>Películas más reproducidas</h3></div><div id="top-played"></div></article></div>
           <article class="panel"><div class="panel-header"><div><h3>Reproducciones registradas</h3><p class="muted">Hasta las 100 más recientes del periodo seleccionado.</p></div><label class="filter-label">Usuario<select id="history-user"><option value="all">Todos</option></select></label></div><div id="play-history"></div></article>
         </section>
 
@@ -145,8 +145,8 @@
   <div class="toast hidden" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
   <script src="../../ip-pulse/config.js" defer></script>
-  <script src="./static/remote.js?v=2.0.0" defer></script>
-  <script src="./static/activity-ui.js?v=2.0.0" defer></script>
-  <script src="./static/app.js?v=2.0.0" defer></script>
+  <script src="./static/remote.js?v=2.1.0" defer></script>
+  <script src="./static/activity-ui.js?v=2.1.0" defer></script>
+  <script src="./static/app.js?v=2.1.0" defer></script>
 </body>
 </html>

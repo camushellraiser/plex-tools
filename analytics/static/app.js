@@ -50,7 +50,7 @@
     const missing = !movie.has_subtitles;
     const langs = [...new Set(movie.subtitle_languages||[])];
     const chips = langs.map(l=>`<span class="language-pill">${e(l.toUpperCase())}</span>`).join('')+(movie.subtitle_unknown?'<span class="language-pill unknown">?</span>':'');
-    const poster = movie.poster ? `<img loading="lazy" src="${e(movie.poster)}" alt="Póster de ${e(movie.title)}" onerror="this.classList.add('broken')">` : '';
+    const poster = movie.poster ? `<img loading="lazy" referrerpolicy="no-referrer" src="${e(movie.poster)}" alt="Póster de ${e(movie.title)}" onerror="this.classList.add('broken')">` : '';
     const badge = movie.resolution && movie.resolution !== 'Desconocida' ? `<span class="quality-badge">${e(movie.resolution)}</span>` : '';
     return `<article class="poster-card" tabindex="0" data-movie="${e(movie.id)}" role="button" aria-label="Ver detalles de ${e(movie.title)}"><div class="poster-cover">${poster}<div class="poster-fallback"><svg><use href="#icon-film"/></svg><span>${e(movie.title)}</span></div>${badge}${missing ? '<span class="missing-badge">SIN SUBTÍTULOS DETECTADOS</span>' : ''}</div><div class="poster-card-title" title="${e(movie.title)}">${e(movie.title)}</div><div class="poster-card-meta"><span>${movie.year || '—'} · ${e(movie.resolution || '—')}</span>${forCatalog ? `<span>${size(movie.file_size)}</span>` : ''}</div><div class="card-langs">${chips}</div></article>`;
   }
@@ -75,7 +75,7 @@
     $('quality-chart').innerHTML = `<div class="quality-total"><strong>${n(d.total)}</strong><span>películas clasificadas</span></div><div class="quality-segments">${quality.map(q=>`<div class="quality-segment" title="${e(q.name)}: ${n(q.count)}" style="width:${100*q.count/Math.max(1,qTotal)}%;background:${QUALITY_COLORS[q.name]||'#788198'}"></div>`).join('')}</div><div class="quality-legend">${quality.map(q=>`<div class="quality-legend-item"><span class="legend-dot" style="background:${QUALITY_COLORS[q.name]||'#788198'}"></span><span>${e(q.name)}</span><strong>${n(q.count)}</strong></div>`).join('')}</div>`;
     text('quality-extra', `${n(d.hdr_count)} películas con HDR identificado`);
     $('recent-movies').innerHTML = d.recent && d.recent.length ? d.recent.map(m => posterMarkup(m)).join('') : noResults('Todavía no hay películas', 'Al conectar Plex, aparecerán aquí automáticamente.');
-    $('audit-list').innerHTML = d.need_subs && d.need_subs.length ? d.need_subs.slice(0,5).map(m => `<div class="audit-item" data-movie="${e(m.id)}" tabindex="0" role="button"><img class="audit-thumb" src="${e(m.poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="audit-item-text"><div class="audit-item-title">${e(m.title)}</div><div class="audit-item-sub">${m.year||'—'} · ${e(m.resolution || '—')}</div></div><span class="audit-item-badge">${m.has_spanish?(m.has_english?'Completo':'Falta EN'):(m.has_english?'Falta ES':'Falta ES + EN')}</span></div>`).join('') : `<div class="empty-inline">${d.total ? '¡Excelente! No hay películas pendientes según los datos disponibles.' : 'No hay películas analizadas todavía.'}</div>`;
+    $('audit-list').innerHTML = d.need_subs && d.need_subs.length ? d.need_subs.slice(0,5).map(m => `<div class="audit-item" data-movie="${e(m.id)}" tabindex="0" role="button"><img class="audit-thumb" referrerpolicy="no-referrer" src="${e(m.poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="audit-item-text"><div class="audit-item-title">${e(m.title)}</div><div class="audit-item-sub">${m.year||'—'} · ${e(m.resolution || '—')}</div></div><span class="audit-item-badge">${m.has_spanish?(m.has_english?'Completo':'Falta EN'):(m.has_english?'Falta ES':'Falta ES + EN')}</span></div>`).join('') : `<div class="empty-inline">${d.total ? '¡Excelente! No hay películas pendientes según los datos disponibles.' : 'No hay películas analizadas todavía.'}</div>`;
     const select = $('filter-genre'), selection = select.value;
     select.innerHTML = '<option value="all">Todos los géneros</option>' + (d.all_genres || []).map(g=>`<option value="${e(g)}">${e(g)}</option>`).join('');
     if ([...select.options].some(o=>o.value===selection)) select.value = selection;
@@ -129,7 +129,14 @@
       pagination('catalog-pagination', d.page, d.pages, p => {state.catalogPage=p;loadCatalog();window.scrollTo({top:180,behavior:'smooth'});});
     } catch (err) { $('catalog-grid').innerHTML = noResults('Error al cargar','No se pudo leer el catálogo de Plex.'); }
   }
-  async function loadSubtitles() {
+  function placeSubtitleResults(scroll=false){
+    const panel=$('subs-results'),filter=$('subs-filter').value;
+    const anchor=filter.startsWith('file-')?$('file-audit-note').closest('.audit-info'):$('language-breakdown');
+    if(anchor.nextElementSibling!==panel)anchor.after(panel);
+    if(scroll)requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
+  }
+  async function loadSubtitles(scroll=false) {
+    placeSubtitleResults(scroll);
     const number = ++state.requests;
     const params = new URLSearchParams({q:$('subs-search').value,subtitles:$('subs-filter').value,sort:'recent',page:String(state.subsPage),limit:'24'});
     $('subs-grid').innerHTML = noResults('Revisando subtítulos...', '');
@@ -138,7 +145,7 @@
       if (number !== state.requests) return;
       text('subs-count', `${n(d.total)} películas`); syncPlexAuditSelection(state);
       $('subs-grid').innerHTML = d.items.length ? d.items.map(m=>posterMarkup(m,true)).join('') : noResults('No hay películas pendientes','No encontramos películas que coincidan con este filtro.');
-      pagination('subs-pagination',d.page,d.pages,p=>{state.subsPage=p;loadSubtitles();window.scrollTo({top:180,behavior:'smooth'});});
+      pagination('subs-pagination',d.page,d.pages,p=>{state.subsPage=p;loadSubtitles(true);});
     } catch (err) { $('subs-grid').innerHTML = noResults('Error al cargar','No fue posible consultar los subtítulos.'); }
   }
   async function openMovie(id) {
@@ -147,7 +154,7 @@
       const duration = m.duration_ms ? `${Math.round(m.duration_ms/60000)} min` : 'Duración desconocida';
       const tracks = (m.subtitles || []).map(t=>`<div class="subtitle-row"><div><strong>${e(t.label)} ${t.forced ? '· Forzado' : ''}</strong><small>${e(t.codec || 'Formato desconocido')} · ${e(t.origin)} · ${e(({contenido:'Idioma detectado por contenido',metadatos_plex:'Idioma de Plex',etiqueta:'Etiqueta del archivo',incierto:'Idioma incierto',insuficiente:'Muestra insuficiente',no_verificado:'Archivo no verificado'})[t.method]||'Sin verificar')}${t.label_conflict?' · Etiqueta incorrecta':''}${t.plex_name_compatible===false?' · Nombre no asociado automáticamente':''}</small></div><span class="subtitle-type">${t.language==='es'?'ESPAÑOL':e((t.language||'UND').toUpperCase())}</span></div>`).join('');
       const mediaTags = [m.resolution,m.hdr?'HDR':null,m.video_codec,m.container,m.content_rating].filter(Boolean);
-      $('modal-content').innerHTML = `<div class="detail-top"><div class="detail-poster">${m.poster?`<img src="${e(m.poster)}" alt="Póster de ${e(m.title)}">`:''}</div><div class="detail-info"><div class="detail-kicker">EN TU COLECCIÓN / ${e(m.library)}</div><h2 class="detail-title">${e(m.title)}</h2><div class="detail-meta"><span>${m.year||'—'}</span><span>◷ ${duration}</span>${m.rating?`<span>★ ${Number(m.rating).toFixed(1)}/10</span>`:''}</div><p class="detail-summary">${e(m.summary || 'No hay una descripción disponible para esta película.')}</p><div class="detail-pills">${mediaTags.map(x=>`<span class="detail-pill">${e(x)}</span>`).join('')}</div></div></div><div class="detail-body"><div class="detail-section-title">Subtítulos identificados (${n(m.subtitle_count)})</div>${tracks?`<div class="subtitle-list">${tracks}</div>`:'<div class="no-subtitles">No se detectaron pistas de subtítulos. Revisa también si las etiquetas de idioma están completas.</div>'}<div class="detail-section-title">Información técnica</div><div class="detail-tech"><div class="tech-box"><span>ALMACENAMIENTO</span><strong>${size(m.file_size)}</strong></div><div class="tech-box"><span>AUDIO</span><strong>${e((m.audio_codecs||[]).join(' · ')||'Sin identificar')}</strong></div><div class="tech-box"><span>ARCHIVO EN NAS</span><strong>${m.filesystem_access?'Accesible ✓':'No montado / no accesible'}</strong></div></div><div class="file-list"><div class="detail-section-title">Archivos de origen</div>${(m.files||[]).map(file=>`<div class="file-path">${e(file)}</div>`).join('')||'<div class="file-path">Ruta no disponible en Plex</div>'}</div></div>`;
+      $('modal-content').innerHTML = `<div class="detail-top"><div class="detail-poster${m.poster?"":" no-poster"}">${m.poster?`<img referrerpolicy="no-referrer" src="${e(m.poster)}" alt="Póster de ${e(m.title)}">`:''}</div><div class="detail-info"><div class="detail-kicker">EN TU COLECCIÓN / ${e(m.library)}</div><h2 class="detail-title">${e(m.title)}</h2><div class="detail-meta"><span>${m.year||'—'}</span><span>◷ ${duration}</span>${m.rating?`<span>★ ${Number(m.rating).toFixed(1)}/10</span>`:''}</div><p class="detail-summary">${e(m.summary || 'No hay una descripción disponible para esta película.')}</p><div class="detail-pills">${mediaTags.map(x=>`<span class="detail-pill">${e(x)}</span>`).join('')}</div></div></div><div class="detail-body"><div class="detail-section-title">Subtítulos identificados (${n(m.subtitle_count)})</div>${tracks?`<div class="subtitle-list">${tracks}</div>`:'<div class="no-subtitles">No se detectaron pistas de subtítulos. Revisa también si las etiquetas de idioma están completas.</div>'}<div class="detail-section-title">Información técnica</div><div class="detail-tech"><div class="tech-box"><span>ALMACENAMIENTO</span><strong>${size(m.file_size)}</strong></div><div class="tech-box"><span>AUDIO</span><strong>${e((m.audio_codecs||[]).join(' · ')||'Sin identificar')}</strong></div><div class="tech-box"><span>ARCHIVO EN NAS</span><strong>${m.filesystem_access?'Accesible ✓':'No montado / no accesible'}</strong></div></div><div class="file-list"><div class="detail-section-title">Archivos de origen</div>${(m.files||[]).map(file=>`<div class="file-path">${e(file)}</div>`).join('')||'<div class="file-path">Ruta no disponible en Plex</div>'}</div></div>`;
       $('movie-modal').classList.remove('hidden'); document.body.style.overflow='hidden'; $('modal-close').focus();
     } catch { toast('No pudimos abrir los detalles de esta película.'); }
   }
@@ -162,8 +169,8 @@
   });
   document.querySelectorAll('#filter-sub,#filter-quality,#filter-genre,#filter-sort').forEach(select => select.addEventListener('change', () => {state.catalogPage=1;loadCatalog();}));
   $('movie-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.catalogPage=1;loadCatalog();},280);});
-  $('subs-filter').addEventListener('change',()=>{state.subsPage=1;loadSubtitles();});
-  document.addEventListener('click',event=>{const button=event.target.closest('[data-sub-filter]');if(!button)return;$('subs-filter').value=button.dataset.subFilter;state.subsPage=1;navigate('subtitles');});
+  $('subs-filter').addEventListener('change',()=>{state.subsPage=1;loadSubtitles(true);});
+  document.addEventListener('click',event=>{const button=event.target.closest('[data-sub-filter]');if(!button)return;$('subs-filter').value=button.dataset.subFilter;state.subsPage=1;navigate('subtitles');placeSubtitleResults(true);});
   $('subs-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.subsPage=1;loadSubtitles();},280);});
   $('clear-filters').addEventListener('click',()=>{$('movie-search').value='';['filter-sub','filter-quality','filter-genre','filter-sort'].forEach(id=>$(id).selectedIndex=0);state.catalogPage=1;loadCatalog();});
   document.addEventListener('click',event=>{const card=event.target.closest('[data-movie]');if(card)openMovie(card.dataset.movie);});

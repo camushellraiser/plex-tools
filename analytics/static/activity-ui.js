@@ -26,19 +26,29 @@ function createPlexActivityUI(state,e,n,text,localDate) {
   const $=id=>document.getElementById(id);
   const tile=(label,count)=>`<div class="sub-tile"><strong>${count==null?'—':n(count)}</strong><span>${e(label)}</span></div>`;
   function resolution(value){const v=String(value||'');return v==='4k'||v==='2160'?'4K':/^\d+$/.test(v)?v+'p':v;}
+  let managingUsers=false,savingUser=false;
+  const pref=$('user-pref-message');
   function renderHistory(){
     const a=state.activity||{},h=a.history,range=$('history-range').value,w=h?.windows?.[range];
     text('history-note',(a.history_error?a.history_error+' ':'')+(a.history_at?'Actualizado: '+localDate(a.history_at)+'. ':'')+(h?.capped?'Historial limitado a los registros recuperados. ':'')+(h?.oldest?'Datos disponibles desde '+localDate(h.oldest)+'. ':'')+'Películas registradas por Plex; no se estiman horas.');
     if(!w){$('activity-metrics').innerHTML='';['user-ranking','top-played','play-history'].forEach(id=>$(id).innerHTML='<div class="empty-inline">Historial no disponible todavía.</div>');return;}
-    const users=w.users||[];
-    $('activity-metrics').innerHTML=[tile('Reproducciones de películas',w.plays),tile('Películas diferentes',w.unique_movies),tile('Usuarios con actividad',users.filter(u=>u.plays>0).length),tile('Cuentas registradas',users.length)].join('');
-    $('user-ranking').innerHTML=users.length?users.map(u=>`<div class="user-row"><div><strong>${e(u.user)}</strong><small>${n(u.plays)} reproducciones · ${u.last_activity?'Última '+e(localDate(u.last_activity)):'Sin actividad en este periodo'}</small></div><span>${n(u.movies)} películas</span></div>`).join(''):'<div class="empty-inline">Sin reproducciones en el periodo.</div>';
+    const allUsers=w.users||[],remote=window.PLEX_ANALYTICS_REMOTE;
+    const hidden=new Set(remote?.hiddenUsers?.()||[]);
+    const users=allUsers.filter(u=>!hidden.has(String(u.user_id)));
+    const hiddenList=[...hidden].map(id=>allUsers.find(u=>String(u.user_id)===id)||(h?.windows?.all?.users||[]).find(u=>String(u.user_id)===id)||{user_id:id,user:'Cuenta '+id});
+    if(hidden.size)text('history-note',$('history-note').textContent+' Los totales históricos incluyen cuentas ocultas.');
+    $('manage-users').textContent=managingUsers?'Listo':hidden.size?'Gestionar ('+n(hidden.size)+' ocultas)':'Gestionar';
+    $('manage-users').setAttribute('aria-expanded',String(managingUsers));
+    $('hidden-users').innerHTML=managingUsers&&hiddenList.length?'<div class="hidden-user-heading">Cuentas ocultas</div>'+hiddenList.map(u=>`<div class="hidden-user-row"><span>${e(u.user)}</span><button type="button" class="user-manage" data-show-user="${e(u.user_id)}">Restaurar</button></div>`).join(''):'';
+
+    $('activity-metrics').innerHTML=[tile('Reproducciones de películas',w.plays),tile('Películas diferentes',w.unique_movies),tile(hidden.size?'Usuarios visibles con actividad':'Usuarios con actividad',users.filter(u=>u.plays>0).length),tile(hidden.size?'Cuentas visibles':'Cuentas registradas',users.length)].join('');
+    $('user-ranking').innerHTML=users.length?users.map(u=>`<div class="user-row"><div><strong>${e(u.user)}</strong><small>${n(u.plays)} reproducciones · ${u.last_activity?'Última '+e(localDate(u.last_activity)):'Sin actividad en este periodo'}</small></div><div class="user-row-actions"><span>${n(u.movies)} películas</span>${managingUsers?`<button type="button" class="user-manage" data-hide-user="${e(u.user_id)}">Ocultar</button>`:''}</div></div>`).join(''):'<div class="empty-inline">Sin reproducciones en el periodo.</div>';
     $('top-played').innerHTML=(w.top_movies||[]).map(m=>`<div class="user-row"><strong>${e(m.title)}</strong><span>${n(m.plays)} veces</span></div>`).join('')||'<div class="empty-inline">Sin datos</div>';
     const select=$('history-user'),prev=select.value;
     select.innerHTML='<option value="all">Todos</option>'+users.map(u=>`<option value="${e(u.user_id)}">${e(u.user)}</option>`).join('');
     if([...select.options].some(o=>o.value===prev))select.value=prev;
     const list=select.value==='all'?w.recent:(w.recent_by_user?.[select.value]||[]);
-    $('play-history').innerHTML=(list||[]).map(r=>`<div class="history-row"><div><strong>${e(r.title)}${r.year?' ('+n(r.year)+')':''}</strong><small>${e(r.user)}</small></div><span>${e(localDate(r.viewed_at))}</span></div>`).join('')||'<div class="empty-inline">Sin registros para esta selección.</div>';
+    $('play-history').innerHTML=(list||[]).filter(r=>!hidden.has(String(r.user_id))).map(r=>`<div class="history-row"><div><strong>${e(r.title)}${r.year?' ('+n(r.year)+')':''}</strong><small>${e(r.user)}</small></div><span>${e(localDate(r.viewed_at))}</span></div>`).join('')||'<div class="empty-inline">Sin registros para esta selección.</div>';
   }
   function render(a){
     const stamp=a.sessions_at,age=stamp?Date.now()-Date.parse(stamp):Infinity,current=a.sessions;
@@ -49,6 +59,25 @@ function createPlexActivityUI(state,e,n,text,localDate) {
     $('activity-live').innerHTML=Array.isArray(current)&&current.length?current.map(x=>`<article class="live-card"><span class="playing-state">${fresh?(x.state==='paused'?'PAUSADO':x.state==='buffering'?'CARGANDO':'REPRODUCIENDO'):'ÚLTIMA SESIÓN CONOCIDA'}</span><h3>${e(x.title)}</h3><p class="muted">${e(x.user)} · ${e(x.device)}${x.series?' · '+e(x.series):''}</p><p class="muted">${[resolution(x.resolution),x.decision].filter(Boolean).map(e).join(' · ')}</p>${x.progress!=null?`<div class="play-progress"><div style="width:${Math.max(0,Math.min(100,Number(x.progress)||0))}%"></div></div><small class="muted">${n(x.progress)}%</small>`:'<small class="muted">Progreso no disponible</small>'}</article>`).join(''):`<div class="panel empty-inline">${fresh?'No hay reproducciones activas.':'Esperando datos de sesiones.'}</div>`;
     renderHistory();
   }
+  $('manage-users').addEventListener('click',()=>{
+    managingUsers=!managingUsers;
+    text('user-pref-message',managingUsers?'Oculta las cuentas que ya no existen. Su historial no se elimina.':'');
+    renderHistory();
+  });
+  async function changeUser(ev){
+    const button=ev.target.closest('[data-hide-user],[data-show-user]');
+    if(!button||savingUser)return;
+    savingUser=true;button.disabled=true;
+    try{
+      const hide=button.hasAttribute('data-hide-user');
+      await window.PLEX_ANALYTICS_REMOTE.setHiddenUser(hide?button.dataset.hideUser:button.dataset.showUser,hide);
+      text('user-pref-message',hide?'Cuenta ocultada. Puedes restaurarla en cualquier momento.':'Cuenta restaurada.');
+      renderHistory();
+    }catch{ text('user-pref-message','No se pudo guardar. Intenta nuevamente.'); }
+    finally{savingUser=false;button.disabled=false;}
+  }
+  $('user-ranking').addEventListener('click',changeUser);
+  $('hidden-users').addEventListener('click',changeUser);
   $('history-range').addEventListener('change',renderHistory);
   $('history-user').addEventListener('change',renderHistory);
   return {render};
