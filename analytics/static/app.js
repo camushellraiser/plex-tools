@@ -121,6 +121,9 @@
     text('sys-stored', n(s.stored_movies)); text('sys-new', n(s.new_count)); text('sys-errors', n(s.scan_failures));
     text('sys-message', s.error || 'Sin errores registrados');
     text('sys-cloud', window.PLEX_ANALYTICS_REMOTE ? (s.cloud_stale?'Última copia · NAS sin señal':'Copia remota activa') : s.cloud?.enabled ? (s.cloud.error|| (s.cloud.last_success?'Última: '+localDate(s.cloud.last_success):'Esperando primera sincronización')) : 'No habilitada');
+    text('sys-backend',s.backend_version||'Anterior / sin reportar versión');
+    text('sys-history-at',localDate(s.history_at));
+    text('sys-history-cloud',s.history_sync_error||(s.history_synced_at?localDate(s.history_synced_at)+(s.history_schema===2?' · completo':' · versión anterior'):'Sin confirmar'));
     $('sys-message').className = failure ? 'failure' : 'good';
     if (failure) showAlert(`No se pudo completar la sincronización: ${s.error}. ${s.last_success ? 'Se mantienen las estadísticas de la última lectura exitosa.' : 'Revisa PLEX_TOKEN y la conexión en el archivo .env.'}`);
     if (oldSuccess && oldSuccess !== state.lastSuccess) {
@@ -199,7 +202,7 @@
   });
   $('menu-toggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
   $('refresh-button').addEventListener('click', async () => {
-    try { const data = await getJSON('/api/refresh',{method:'POST'}); toast(data.message); if(window.PLEX_ANALYTICS_REMOTE){await Promise.all([loadStatus(),loadOverview(),loadActivity(),insightsUI.refresh()]);}else setTimeout(loadStatus,1100); }
+    try { const data = await getJSON('/api/refresh',{method:'POST'}); toast(data.message); if(window.PLEX_ANALYTICS_REMOTE){await Promise.all([loadStatus(),loadOverview(),loadActivity(),insightsUI.refresh()]);}else {setTimeout(()=>{loadStatus();loadActivity();},1100);setTimeout(loadActivity,5000);} }
     catch { toast('No se pudo solicitar la actualización.'); }
   });
   document.querySelectorAll('#filter-sub,#filter-quality,#filter-genre,#filter-sort,#catalog-layout').forEach(select => select.addEventListener('change', () => {state.catalogPage=1;loadCatalog();}));
@@ -225,4 +228,10 @@
   setInterval(()=>{if(!document.hidden)loadStatus();},window.PLEX_ANALYTICS_REMOTE?30000:10000);
   setInterval(()=>{if(!document.hidden)loadOverview();},60000);
   setInterval(()=>{if(!document.hidden)loadActivity();},30000);
+  let resumed=0;
+  function resumeData(){if(document.hidden||Date.now()-resumed<3000)return;resumed=Date.now();loadStatus();loadOverview();loadActivity();}
+  document.addEventListener('visibilitychange',resumeData);
+  window.addEventListener('pageshow',resumeData);
+  window.addEventListener('focus',resumeData);
+
 })();

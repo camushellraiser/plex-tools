@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="plex-analytics-version" content="2.3.1" />
   <meta name="theme-color" content="#090a10" />
   <meta name="description" content="Plex Analytics: descubre tu colección y audita tus subtítulos." />
   <title>Plex Analytics — Tu cine, en números</title>
   <link rel="icon" type="image/png" href="./static/icon-192.png"/>
   <link rel="apple-touch-icon" href="./static/icon-192.png"/>
   <link rel="manifest" href="./static/manifest.webmanifest"/>
-  <link rel="stylesheet" href="./static/styles.css?v=2.3.0" />
+  <link rel="stylesheet" href="./static/styles.css?v=2.3.1" />
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -110,7 +111,7 @@
             <article class="panel audit-panel"><div class="panel-header"><div><div class="section-eyebrow coral-text">ALERTA DE SUBTÍTULOS</div><h3>Últimas sin subtítulos en español</h3></div><button class="small-link" data-sub-filter="no-spanish">Ver todas <svg><use href="#icon-arrow"/></svg></button></div><div class="audit-list" id="audit-list"></div></article>
             <article class="panel stat-panel"><div class="panel-header"><div><div class="section-eyebrow">TU UNIVERSO</div><h3>Datos que impresionan</h3></div><span class="panel-tag">INSIGHTS</span></div><div class="insight-block drilldown" tabindex="0" role="button" data-catalog-jump="all" data-quality="4K"><span class="insight-icon">✦</span><div><span>Películas en 4K</span><strong id="insight-4k">—</strong></div></div><div class="insight-block drilldown" tabindex="0" role="button" data-insight-jump="external"><span class="insight-icon violet-text">◈</span><div><span>Con subtítulos externos en NAS</span><strong id="insight-latam">—</strong></div></div><div class="insight-block drilldown" tabindex="0" role="button" data-insight-jump="hdr"><span class="insight-icon amber-text">⬡</span><div><span>Con HDR detectado</span><strong id="insight-hdr">—</strong></div></div><div class="insight-block last drilldown" tabindex="0" role="button" data-insight-jump="mounted"><span class="insight-icon cyan-text">⌁</span><div><span>Accesibles desde el disco del NAS</span><strong id="insight-mounted">—</strong></div></div></article>
           </div>
-          <footer class="footer">PLEX ANALYTICS <span>· AL</span><span class="footer-right">Diseñado por Aldo Lizares</span></footer>
+          <footer class="footer">PLEX ANALYTICS <span>· AL</span><span class="footer-right">Diseñado por Aldo Lizares · v2.3.1</span></footer>
         </section>
 
         <section id="view-catalog" class="view">
@@ -141,7 +142,7 @@
           <article class="panel activity-panel"><div class="panel-header"><h3>Actividad por usuario</h3><button id="manage-users" class="user-manage" type="button" aria-expanded="false">Gestionar</button></div><p class="muted user-pref-message" id="user-pref-message" role="status"></p><label class="filter-label activity-account-filter">Mostrar usuarios<select id="inactivity-filter"><option value="all">Todos</option><option value="active">Con actividad en el periodo</option><option value="30">Sin registros en 30 días</option><option value="60">Sin registros en 60 días</option><option value="90">Sin registros en 90 días</option></select></label><div id="user-ranking" class="profile-grid"></div><div id="hidden-users"></div></article>
           <div class="section-title-row audit-title"><h3 id="audience-selection">Todos los usuarios</h3><button class="user-manage" id="audience-reset" type="button">Ver todos</button></div>
           <div class="analytics-grid audience-grid"><article class="panel"><div class="panel-header"><div><h3>Actividad mensual</h3><p class="muted">Últimos 12 meses · reproducciones · hora de México central</p></div></div><div id="monthly-bars" class="monthly-chart"></div></article><article class="panel"><div class="panel-header"><div><h3>Géneros más vistos</h3><p class="muted">Periodo seleccionado · una película puede tener varios géneros.</p></div></div><div id="genre-preferences"></div></article></div>
-          <div class="analytics-grid audience-grid"><article class="panel"><h3>Comparación con el periodo anterior</h3><div id="period-comparison"></div></article><article class="panel"><h3>Dispositivos registrados</h3><div id="device-ranking"></div></article><article class="panel"><h3>Días con más actividad</h3><div id="weekday-bars" class="pattern-grid"></div></article><article class="panel"><h3>Horas de reproducción</h3><p class="muted">Hora de México central</p><div id="hour-bars" class="pattern-grid hour-grid"></div></article></div>
+          <div class="analytics-grid audience-grid"><article class="panel"><h3>Comparación con el periodo anterior</h3><div id="period-comparison"></div></article><article class="panel"><h3>Dispositivos registrados</h3><div id="device-ranking"></div></article><article class="panel"><h3>Días con más actividad</h3><div id="weekday-bars" class="pattern-grid"></div></article><article class="panel"><h3>Horarios de reproducción</h3><p class="muted">Hora de México central</p><div id="hour-bars" class="pattern-grid hour-grid"></div></article></div>
           <article class="panel activity-panel"><div class="panel-header"><h3>Películas más reproducidas</h3></div><div id="top-played" class="activity-poster-grid"></div></article>
           <article class="panel activity-panel"><div class="panel-header"><div><h3>Reproducciones registradas</h3><p class="muted">Últimas reproducciones del periodo seleccionado.</p></div><label class="filter-label">Usuario<select id="history-user"><option value="all">Todos</option></select></label></div><div id="play-history" class="activity-history-grid"></div><button id="history-more" class="user-manage" type="button">Ver hasta 100 registros</button></article>
         </section>
@@ -165,7 +166,7 @@
         <section id="view-system" class="view">
           <div class="page-heading compact"><div><div class="eyebrow"><span class="eyebrow-line"></span> SISTEMA / DIAGNÓSTICO</div><h1>Todo bajo <em>control.</em></h1><p>Copia privada del análisis de tu Synology DS220+. Los datos se actualizan automáticamente.</p></div></div>
           <div class="system-grid"><article class="system-card"><div class="system-icon violet"><svg><use href="#icon-database"/></svg></div><span>CONEXIÓN A PLEX</span><strong id="sys-plex">Comprobando</strong><small id="sys-plex-note">Conexión directa en el NAS</small></article><article class="system-card"><div class="system-icon teal"><svg><use href="#icon-drive"/></svg></div><span>ACCESO A DISCOS</span><strong id="sys-disk">Comprobando</strong><small id="sys-disk-note">Carpetas montadas como solo lectura</small></article><article class="system-card"><div class="system-icon gold"><svg><use href="#icon-refresh"/></svg></div><span>PRÓXIMA SINCRONIZACIÓN</span><strong id="sys-interval">5 min</strong><small>Intervalo automático configurado</small></article></div>
-          <article class="panel system-details"><div class="panel-header"><div><div class="section-eyebrow">REGISTRO</div><h3>Estado de sincronización</h3></div></div><div class="system-row"><span>Última actualización exitosa</span><strong id="sys-last-success">—</strong></div><div class="system-row"><span>Último intento</span><strong id="sys-last-attempt">—</strong></div><div class="system-row"><span>Películas guardadas localmente</span><strong id="sys-stored">—</strong></div><div class="system-row"><span>Películas nuevas en la última sincronización</span><strong id="sys-new">—</strong></div><div class="system-row"><span>Elementos con errores parciales</span><strong id="sys-errors">—</strong></div><div class="system-row"><span>Mensaje del sistema</span><strong id="sys-message">Sin errores registrados</strong></div><div class="system-row"><span>Sincronización externa</span><strong id="sys-cloud">Pendiente</strong></div><div class="system-note"><svg><use href="#icon-check"/></svg> Plex Analytics es de solo lectura. No elimina archivos, no cambia subtítulos y no modifica tu biblioteca.</div></article>
+          <article class="panel system-details"><div class="panel-header"><div><div class="section-eyebrow">REGISTRO</div><h3>Estado de sincronización</h3></div></div><div class="system-row"><span>Última actualización exitosa</span><strong id="sys-last-success">—</strong></div><div class="system-row"><span>Último intento</span><strong id="sys-last-attempt">—</strong></div><div class="system-row"><span>Películas guardadas localmente</span><strong id="sys-stored">—</strong></div><div class="system-row"><span>Películas nuevas en la última sincronización</span><strong id="sys-new">—</strong></div><div class="system-row"><span>Elementos con errores parciales</span><strong id="sys-errors">—</strong></div><div class="system-row"><span>Mensaje del sistema</span><strong id="sys-message">Sin errores registrados</strong></div><div class="system-row"><span>Sincronización externa</span><strong id="sys-cloud">Pendiente</strong></div><div class="system-row"><span>Versión de interfaz</span><strong>2.3.1</strong></div><div class="system-row"><span>Versión del NAS</span><strong id="sys-backend">Sin confirmar</strong></div><div class="system-row"><span>Último historial leído</span><strong id="sys-history-at">—</strong></div><div class="system-row"><span>Historial publicado en la nube</span><strong id="sys-history-cloud">—</strong></div><div class="system-note"><svg><use href="#icon-check"/></svg> Plex Analytics es de solo lectura. No elimina archivos, no cambia subtítulos y no modifica tu biblioteca.</div></article>
         </section>
       </main>
     </div>
@@ -175,10 +176,11 @@
   <div class="toast hidden" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
   <script src="../../ip-pulse/config.js" defer></script>
-  <script src="./static/remote.js?v=2.3.0" defer></script>
-  <script src="./static/activity-ui.js?v=2.3.0" defer></script>
-  <script src="./static/library-ui.js?v=2.3.0" defer></script>
-  <script src="./static/insights-ui.js?v=2.3.0" defer></script>
-  <script src="./static/app.js?v=2.3.0" defer></script>
+  <script src="./static/remote.js?v=2.3.1" defer></script>
+  <script src="./static/version-check.js?v=2.3.1" defer></script>
+  <script src="./static/activity-ui.js?v=2.3.1" defer></script>
+  <script src="./static/library-ui.js?v=2.3.1" defer></script>
+  <script src="./static/insights-ui.js?v=2.3.1" defer></script>
+  <script src="./static/app.js?v=2.3.1" defer></script>
 </body>
 </html>
