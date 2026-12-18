@@ -1,0 +1,55 @@
+/* Rendered by the existing dashboard, no external data access aside from its API. */
+function renderPlexAudit(d, state, e, n, text) {
+  const $=id=>document.getElementById(id);
+  const tile=(label,count,filter)=>filter ? `<button type="button" class="sub-tile" data-sub-filter="${e(filter)}"><strong>${count==null?'—':n(count)}</strong><span>${e(label)}</span></button>`:`<div class="sub-tile"><strong>${count==null?'—':n(count)}</strong><span>${e(label)}</span></div>`;
+  const fileTiles=[
+    ["Con archivo externo",d.file_with,"file-with"],["Archivo en español",d.file_spanish,"file-spanish"],
+    ["Archivo en inglés",d.file_english,"file-english"],["Archivos ES + EN",d.file_both,"file-both"],
+    ["Archivos solo inglés",d.file_only_english,"file-only-english"],["Archivos solo español",d.file_only_spanish,"file-only-spanish"],
+    ["Sin archivo externo",d.file_without,"file-without"],["Idioma del archivo incierto",d.file_unknown,"file-unknown"],
+    ["No verificadas en NAS",d.file_unavailable,"file-unavailable"]];
+  $('overview-sub-tiles').innerHTML=[fileTiles[1],fileTiles[2],fileTiles[4],fileTiles[6]].map(x=>tile(...x)).join('');
+  $('file-tiles').innerHTML=fileTiles.map(x=>tile(...x)).join('');
+  $('all-sub-tiles').innerHTML=[
+    ["Con subtítulos",d.with_subtitles,"with"],["Español + inglés",d.with_both,"both"],["Con español",d.with_spanish,"spanish"],["Con inglés",d.with_english,"english"],
+    ["Solo inglés",d.only_english,"only-english"],["Solo español",d.only_spanish,"only-spanish"],["Sin subtítulos detectados",d.without_subtitles,"without"],["Idioma incierto",d.unknown_language,"unknown"],["Etiqueta no coincide",d.label_conflicts,"conflict"],["Falta ES o EN",d.missing_either,"missing-either"]
+  ].map(x=>tile(...x)).join('');
+  $('language-breakdown').innerHTML=(d.subtitle_languages||[]).map(l=>`<span class="lang-chip">${e(l.name)} <b>${n(l.count)}</b></span>`).join('');
+  const pending=d.audit_pending||0;
+  text('file-audit-note', `${n(d.file_audited)} de ${n(d.total)} películas verificadas en NAS. ${pending ? n(pending)+' pendientes de reclasificar. ' : ''}Se lee el diálogo de los subtítulos de texto; pistas integradas o no textuales conservan metadatos. Los idiomas inciertos no se atribuyen a ES/EN; los archivos forzados no cuentan como cobertura completa.`);
+  syncPlexAuditSelection(state);
+}
+function syncPlexAuditSelection(state) {
+  document.querySelectorAll('[data-sub-filter]').forEach(b=>b.classList.toggle('selected',state.view==='subtitles' && b.dataset.subFilter===document.getElementById('subs-filter').value));
+}
+function createPlexActivityUI(state,e,n,text,localDate) {
+  const $=id=>document.getElementById(id);
+  const tile=(label,count)=>`<div class="sub-tile"><strong>${count==null?'—':n(count)}</strong><span>${e(label)}</span></div>`;
+  function resolution(value){const v=String(value||'');return v==='4k'||v==='2160'?'4K':/^\d+$/.test(v)?v+'p':v;}
+  function renderHistory(){
+    const a=state.activity||{},h=a.history,range=$('history-range').value,w=h?.windows?.[range];
+    text('history-note',(a.history_error?a.history_error+' ':'')+(a.history_at?'Actualizado: '+localDate(a.history_at)+'. ':'')+(h?.capped?'Historial limitado a los registros recuperados. ':'')+(h?.oldest?'Datos disponibles desde '+localDate(h.oldest)+'. ':'')+'Películas registradas por Plex; no se estiman horas.');
+    if(!w){$('activity-metrics').innerHTML='';['user-ranking','top-played','play-history'].forEach(id=>$(id).innerHTML='<div class="empty-inline">Historial no disponible todavía.</div>');return;}
+    const users=w.users||[];
+    $('activity-metrics').innerHTML=[tile('Reproducciones de películas',w.plays),tile('Películas diferentes',w.unique_movies),tile('Usuarios con actividad',users.filter(u=>u.plays>0).length),tile('Cuentas registradas',users.length)].join('');
+    $('user-ranking').innerHTML=users.length?users.map(u=>`<div class="user-row"><div><strong>${e(u.user)}</strong><small>${n(u.plays)} reproducciones · ${u.last_activity?'Última '+e(localDate(u.last_activity)):'Sin actividad en este periodo'}</small></div><span>${n(u.movies)} películas</span></div>`).join(''):'<div class="empty-inline">Sin reproducciones en el periodo.</div>';
+    $('top-played').innerHTML=(w.top_movies||[]).map(m=>`<div class="user-row"><strong>${e(m.title)}</strong><span>${n(m.plays)} veces</span></div>`).join('')||'<div class="empty-inline">Sin datos</div>';
+    const select=$('history-user'),prev=select.value;
+    select.innerHTML='<option value="all">Todos</option>'+users.map(u=>`<option value="${e(u.user_id)}">${e(u.user)}</option>`).join('');
+    if([...select.options].some(o=>o.value===prev))select.value=prev;
+    const list=select.value==='all'?w.recent:(w.recent_by_user?.[select.value]||[]);
+    $('play-history').innerHTML=(list||[]).map(r=>`<div class="history-row"><div><strong>${e(r.title)}${r.year?' ('+n(r.year)+')':''}</strong><small>${e(r.user)}</small></div><span>${e(localDate(r.viewed_at))}</span></div>`).join('')||'<div class="empty-inline">Sin registros para esta selección.</div>';
+  }
+  function render(a){
+    const stamp=a.sessions_at,age=stamp?Date.now()-Date.parse(stamp):Infinity,current=a.sessions;
+    const fresh=Array.isArray(current)&&age<100000&&!a.sessions_error, total=Array.isArray(current)?current.length:null;
+    text('nav-active',fresh?n(total):'—');
+    text('activity-message',fresh?`Sesiones actualizadas: ${localDate(stamp)} · ${n(total)} reproducción(es).`:`Sesiones sin verificar en tiempo real. ${stamp?'Última lectura: '+localDate(stamp)+'. ':''}${a.sessions_error||'Esperando al servidor.'}`);
+    $('overview-live').innerHTML=fresh?`<span class="overview-live-count">${n(total)}</span> <span class="muted">${total===1?'reproducción activa':'reproducciones activas'}</span>`:'<span class="muted">Sin señal reciente de Plex</span>';
+    $('activity-live').innerHTML=Array.isArray(current)&&current.length?current.map(x=>`<article class="live-card"><span class="playing-state">${fresh?(x.state==='paused'?'PAUSADO':x.state==='buffering'?'CARGANDO':'REPRODUCIENDO'):'ÚLTIMA SESIÓN CONOCIDA'}</span><h3>${e(x.title)}</h3><p class="muted">${e(x.user)} · ${e(x.device)}${x.series?' · '+e(x.series):''}</p><p class="muted">${[resolution(x.resolution),x.decision].filter(Boolean).map(e).join(' · ')}</p>${x.progress!=null?`<div class="play-progress"><div style="width:${Math.max(0,Math.min(100,Number(x.progress)||0))}%"></div></div><small class="muted">${n(x.progress)}%</small>`:'<small class="muted">Progreso no disponible</small>'}</article>`).join(''):`<div class="panel empty-inline">${fresh?'No hay reproducciones activas.':'Esperando datos de sesiones.'}</div>`;
+    renderHistory();
+  }
+  $('history-range').addEventListener('change',renderHistory);
+  $('history-user').addEventListener('change',renderHistory);
+  return {render};
+}
