@@ -96,7 +96,7 @@
     })();
     try{return await inflight[kind];}finally{delete inflight[kind];}
   }
-  function filtered(items,params){
+  function filtered(items,params,byMovie={}){
     let result=items.slice();const sub=params.get('subtitles')||'all',q=(params.get('q')||'').trim().toLocaleLowerCase();
     if(q)result=result.filter(m=>[m.title,m.year,...(m.genres||[])].some(s=>String(s||'').toLocaleLowerCase().includes(q)));
     const checks={
@@ -113,12 +113,12 @@
       'file-only-spanish':m=>m.subtitle_audit_version===3&&m.filesystem_access&&(m.file_languages||[]).join(',')==='es'&&!m.file_unknown,
       'file-unknown':m=>m.subtitle_audit_version===3&&m.filesystem_access&&m.file_unknown,'file-unavailable':m=>!m.filesystem_access||m.subtitle_audit_version!==3
     };
-    if(checks[sub])result=result.filter(checks[sub]);
+    if(sub.startsWith("lang-"))result=result.filter(m=>(m.subtitle_languages||[]).includes(sub.slice(5)));else if(checks[sub])result=result.filter(checks[sub]);
     const quality=params.get('quality')||'all',genre=params.get('genre')||'all';
     if(quality!=='all')result=result.filter(m=>m.resolution===quality);
     if(genre!=='all')result=result.filter(m=>(m.genres||[]).includes(genre));
     const sort=params.get('sort')||'recent';
-    result.sort(sort==='title'?(a,b)=>(a.title||'').localeCompare(b.title||''):sort==='year'?(a,b)=>(b.year||0)-(a.year||0):sort==='size'?(a,b)=>(b.file_size||0)-(a.file_size||0):sort==='rating'?(a,b)=>(b.rating||0)-(a.rating||0):(a,b)=>String(b.added_at||'').localeCompare(String(a.added_at||'')));
+    result.sort(sort==='popularity'?(a,b)=>(byMovie[String(b.id)]?.plays90||0)-(byMovie[String(a.id)]?.plays90||0)||(byMovie[String(b.id)]?.plays||0)-(byMovie[String(a.id)]?.plays||0)||String(b.added_at||'').localeCompare(String(a.added_at||'')):sort==='title'?(a,b)=>(a.title||'').localeCompare(b.title||''):sort==='year'?(a,b)=>(b.year||0)-(a.year||0):sort==='size'?(a,b)=>(b.file_size||0)-(a.file_size||0):sort==='rating'?(a,b)=>(b.rating||0)-(a.rating||0):(a,b)=>String(b.added_at||'').localeCompare(String(a.added_at||'')));
     const page=Math.max(1,Number(params.get('page'))||1),limit=Math.max(1,Math.min(60,Number(params.get('limit'))||24));
     return {total:result.length,page,pages:Math.max(1,Math.ceil(result.length/limit)),items:result.slice((page-1)*limit,page*limit)};
   }
@@ -141,7 +141,7 @@
     if(!c)throw Error('Esperando la primera sincronización del catálogo');
     if(url.pathname==='/api/insights/catalog')return {items:(c.movies||[]).map(m=>withPoster(m,posters))};
     if(url.pathname==='/api/dashboard'){const stats={...c.stats};for(const k of ['recent','need_subs','largest'])stats[k]=(stats[k]||[]).map(m=>withPoster(m,posters));return stats;}
-    if(url.pathname==='/api/movies'){const result=filtered(c.movies||[],url.searchParams);return {...result,items:result.items.map(m=>withPoster(m,posters))};}
+    if(url.pathname==='/api/movies'){const h=url.searchParams.get('sort')==='popularity'?await row('history',60000):null;const result=filtered(c.movies||[],url.searchParams,h?.history?.catalog_activity?.by_movie||{});return {...result,items:result.items.map(m=>withPoster(m,posters))};}
     if(url.pathname.startsWith('/api/movie/')){
       const m=(c.movies||[]).find(m=>String(m.id)===decodeURIComponent(url.pathname.split('/').pop()));
       if(!m)throw Error('Película no encontrada');
