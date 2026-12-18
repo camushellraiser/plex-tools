@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="./static/icon-192.png"/>
   <link rel="apple-touch-icon" href="./static/icon-192.png"/>
   <link rel="manifest" href="./static/manifest.webmanifest"/>
-  <link rel="stylesheet" href="./static/styles.css?v=2.1.0" />
+  <link rel="stylesheet" href="./static/styles.css?v=2.2.0" />
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -45,6 +45,7 @@
         <button class="nav-item" data-view="catalog"><svg><use href="#icon-film"/></svg><span>Mi biblioteca</span></button>
         <button class="nav-item" data-view="subtitles"><svg><use href="#icon-captions"/></svg><span>Subtítulos</span><span id="nav-missing" class="nav-count">—</span></button>
       </nav>
+      <nav class="nav" aria-label="Auditorías"><button class="nav-item" data-view="insights"><svg><use href="#icon-grid"/></svg><span>Análisis avanzado</span></button></nav>
       <nav class="nav" aria-label="Reproducciones"><button class="nav-item" data-view="activity"><svg><use href="#icon-clock"/></svg><span>Actividad y usuarios</span><span id="nav-active" class="nav-count">—</span></button></nav>
       <div class="sidebar-caption tools-caption">SISTEMA</div>
       <nav class="nav"><button class="nav-item" data-view="system"><svg><use href="#icon-settings"/></svg><span>Estado del NAS</span></button></nav>
@@ -128,8 +129,27 @@
           <div id="activity-live" class="live-grid"></div>
           <div class="section-title-row audit-title"><div><h3>Historial de películas</h3><p id="history-note" class="muted">Según el historial disponible en Plex.</p></div><label class="filter-label">Periodo<select id="history-range"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="all">Todo el historial</option></select></label></div>
           <div id="activity-metrics" class="subtitle-tiles"></div>
-          <div class="analytics-grid"><article class="panel"><div class="panel-header"><h3>Actividad por usuario</h3><button id="manage-users" class="user-manage" type="button" aria-expanded="false">Gestionar</button></div><p class="muted user-pref-message" id="user-pref-message" role="status"></p><div id="user-ranking"></div><div id="hidden-users"></div></article><article class="panel"><div class="panel-header"><h3>Películas más reproducidas</h3></div><div id="top-played"></div></article></div>
-          <article class="panel"><div class="panel-header"><div><h3>Reproducciones registradas</h3><p class="muted">Hasta las 100 más recientes del periodo seleccionado.</p></div><label class="filter-label">Usuario<select id="history-user"><option value="all">Todos</option></select></label></div><div id="play-history"></div></article>
+          <article class="panel activity-panel"><div class="panel-header"><h3>Actividad por usuario</h3><button id="manage-users" class="user-manage" type="button" aria-expanded="false">Gestionar</button></div><p class="muted user-pref-message" id="user-pref-message" role="status"></p><div id="user-ranking" class="profile-grid"></div><div id="hidden-users"></div></article>
+          <div class="section-title-row audit-title"><h3 id="audience-selection">Todos los usuarios</h3><button class="user-manage" id="audience-reset" type="button">Ver todos</button></div>
+          <div class="analytics-grid audience-grid"><article class="panel"><div class="panel-header"><div><h3>Actividad mensual</h3><p class="muted">Últimos 12 meses · reproducciones · hora de México central</p></div></div><div id="monthly-bars" class="monthly-chart"></div></article><article class="panel"><div class="panel-header"><div><h3>Géneros más vistos</h3><p class="muted">Periodo seleccionado · una película puede tener varios géneros.</p></div></div><div id="genre-preferences"></div></article></div>
+          <article class="panel activity-panel"><div class="panel-header"><h3>Películas más reproducidas</h3></div><div id="top-played" class="activity-poster-grid"></div></article>
+          <article class="panel activity-panel"><div class="panel-header"><div><h3>Reproducciones registradas</h3><p class="muted">Hasta las 100 más recientes del periodo seleccionado.</p></div><label class="filter-label">Usuario<select id="history-user"><option value="all">Todos</option></select></label></div><div id="play-history" class="activity-history-grid"></div></article>
+        </section>
+
+        <section id="view-insights" class="view">
+          <div class="page-heading compact"><div><h1>Análisis <em>avanzado.</em></h1><p>Audita idiomas, reproducciones, archivos y almacenamiento.</p></div></div>
+          <div id="insight-tiles" class="subtitle-tiles"></div>
+          <article class="panel insight-panel">
+            <div class="insight-controls">
+              <label class="filter-label">Auditoría<select id="insight-mode"><option value="translation">Cola de traducción</option><option value="missing">Sin archivo externo</option><option value="never">Sin reproducciones registradas</option><option value="audio">Idiomas de audio</option><option value="timing">Tiempos de subtítulos</option><option value="storage">Revisión de almacenamiento</option><option value="all">Catálogo completo</option></select></label>
+              <label class="filter-label" id="insight-audio-label" hidden>Idioma de audio<select id="insight-audio"><option value="all">Todos</option><option value="es">Español</option><option value="en">Inglés</option><option value="other">Otros idiomas</option><option value="unknown">Sin identificar</option></select></label>
+              <label class="filter-label" id="insight-size-label" hidden>Tamaño mínimo<select id="insight-size"><option value="4">4 GB</option><option value="8">8 GB</option><option value="16">16 GB</option><option value="0">Cualquier tamaño</option></select></label>
+              <label class="filter-label insight-search">Buscar<input id="insight-search" placeholder="Película, año o género..." type="search"></label>
+            </div>
+            <p id="insight-note" class="muted" role="status">Consultando catálogo...</p>
+            <div class="section-title-row insight-results-heading"><h3 id="insight-count">Resultados</h3><button type="button" id="insight-export" class="user-manage" disabled>Exportar CSV</button></div>
+            <div id="insight-results" class="insight-film-grid"></div><div id="insight-pagination" class="pagination"></div>
+          </article>
         </section>
 
         <section id="view-system" class="view">
@@ -145,8 +165,9 @@
   <div class="toast hidden" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
   <script src="../../ip-pulse/config.js" defer></script>
-  <script src="./static/remote.js?v=2.1.0" defer></script>
-  <script src="./static/activity-ui.js?v=2.1.0" defer></script>
-  <script src="./static/app.js?v=2.1.0" defer></script>
+  <script src="./static/remote.js?v=2.2.0" defer></script>
+  <script src="./static/activity-ui.js?v=2.2.0" defer></script>
+  <script src="./static/insights-ui.js?v=2.2.0" defer></script>
+  <script src="./static/app.js?v=2.2.0" defer></script>
 </body>
 </html>

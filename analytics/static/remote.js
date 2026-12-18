@@ -139,6 +139,7 @@
     }
     const [c,posters]=await Promise.all([row('catalog',30000),libraryPosters()]);
     if(!c)throw Error('Esperando la primera sincronización del catálogo');
+    if(url.pathname==='/api/insights/catalog')return {items:(c.movies||[]).map(m=>withPoster(m,posters))};
     if(url.pathname==='/api/dashboard'){const stats={...c.stats};for(const k of ['recent','need_subs','largest'])stats[k]=(stats[k]||[]).map(m=>withPoster(m,posters));return stats;}
     if(url.pathname==='/api/movies'){const result=filtered(c.movies||[],url.searchParams);return {...result,items:result.items.map(m=>withPoster(m,posters))};}
     if(url.pathname.startsWith('/api/movie/')){

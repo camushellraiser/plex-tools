@@ -35,15 +35,16 @@
   function showAlert(message) { const el = $('global-alert'); el.textContent = message; el.classList.remove('hidden'); }
   function hideAlert() { $('global-alert').classList.add('hidden'); }
   function navigate(view) {
-    if (!['dashboard','catalog','subtitles','activity','system'].includes(view)) return;
+    if (!['dashboard','catalog','subtitles','activity','insights','system'].includes(view)) return;
     state.view = view;
     document.querySelectorAll('.nav-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
     document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === `view-${view}`));
-    text('crumb-current', {dashboard:'Resumen', catalog:'Mi biblioteca', subtitles:'Subtítulos', activity:'Actividad y usuarios', system:'Estado del NAS'}[view]);
+    text('crumb-current', {dashboard:'Resumen', catalog:'Mi biblioteca', subtitles:'Subtítulos', activity:'Actividad y usuarios', insights:'Análisis avanzado', system:'Estado del NAS'}[view]);
     $('sidebar').classList.remove('open');
     if (view === 'catalog') loadCatalog();
     if (view === 'subtitles') loadSubtitles();
-    if (view === 'activity') loadActivity();
+    if (view === 'activity') {loadActivity();insightsUI.refresh();}
+    if (view === 'insights') {insightsUI.refresh();loadActivity();}
     window.scrollTo({top:0,behavior:'instant'});
   }
   function posterMarkup(movie, forCatalog = false) {
@@ -108,6 +109,7 @@
       loadOverview();
       if (state.view === 'catalog') loadCatalog();
       if (state.view === 'subtitles') loadSubtitles();
+      if (['insights','activity'].includes(state.view)) insightsUI.refresh();
     } else if (!oldSuccess && state.lastSuccess) loadOverview();
   }
   async function loadStatus() { try { renderStatus(await getJSON('/api/status')); } catch (err) { text('live-label','Dashboard desconectado'); $('live-dot')?.classList.remove('online'); } }
@@ -152,7 +154,7 @@
     try {
       const m = await getJSON(`/api/movie/${encodeURIComponent(id)}`);
       const duration = m.duration_ms ? `${Math.round(m.duration_ms/60000)} min` : 'Duración desconocida';
-      const tracks = (m.subtitles || []).map(t=>`<div class="subtitle-row"><div><strong>${e(t.label)} ${t.forced ? '· Forzado' : ''}</strong><small>${e(t.codec || 'Formato desconocido')} · ${e(t.origin)} · ${e(({contenido:'Idioma detectado por contenido',metadatos_plex:'Idioma de Plex',etiqueta:'Etiqueta del archivo',incierto:'Idioma incierto',insuficiente:'Muestra insuficiente',no_verificado:'Archivo no verificado'})[t.method]||'Sin verificar')}${t.label_conflict?' · Etiqueta incorrecta':''}${t.plex_name_compatible===false?' · Nombre no asociado automáticamente':''}</small></div><span class="subtitle-type">${t.language==='es'?'ESPAÑOL':e((t.language||'UND').toUpperCase())}</span></div>`).join('');
+      const tracks = (m.subtitles || []).map(t=>`<div class="subtitle-row"><div><strong>${e(t.label)} ${t.forced ? '· Forzado' : ''}</strong><small>${e(t.codec || 'Formato desconocido')} · ${e(t.origin)} · ${e(({contenido:'Idioma detectado por contenido',metadatos_plex:'Idioma de Plex',etiqueta:'Etiqueta del archivo',incierto:'Idioma incierto',insuficiente:'Muestra insuficiente',no_verificado:'Archivo no verificado'})[t.method]||'Sin verificar')}${t.label_conflict?' · Etiqueta incorrecta':''}${t.plex_name_compatible===false?' · Nombre no asociado automáticamente':''}${t.timing?.status==='review'?' · Revisar tiempos: '+e((t.timing.flags||[]).map(k=>timingNames[k]||k).join(', ')):''}</small></div><span class="subtitle-type">${t.language==='es'?'ESPAÑOL':e((t.language||'UND').toUpperCase())}</span></div>`).join('');
       const mediaTags = [m.resolution,m.hdr?'HDR':null,m.video_codec,m.container,m.content_rating].filter(Boolean);
       $('modal-content').innerHTML = `<div class="detail-top"><div class="detail-poster${m.poster?"":" no-poster"}">${m.poster?`<img referrerpolicy="no-referrer" src="${e(m.poster)}" alt="Póster de ${e(m.title)}">`:''}</div><div class="detail-info"><div class="detail-kicker">EN TU COLECCIÓN / ${e(m.library)}</div><h2 class="detail-title">${e(m.title)}</h2><div class="detail-meta"><span>${m.year||'—'}</span><span>◷ ${duration}</span>${m.rating?`<span>★ ${Number(m.rating).toFixed(1)}/10</span>`:''}</div><p class="detail-summary">${e(m.summary || 'No hay una descripción disponible para esta película.')}</p><div class="detail-pills">${mediaTags.map(x=>`<span class="detail-pill">${e(x)}</span>`).join('')}</div></div></div><div class="detail-body"><div class="detail-section-title">Subtítulos identificados (${n(m.subtitle_count)})</div>${tracks?`<div class="subtitle-list">${tracks}</div>`:'<div class="no-subtitles">No se detectaron pistas de subtítulos. Revisa también si las etiquetas de idioma están completas.</div>'}<div class="detail-section-title">Información técnica</div><div class="detail-tech"><div class="tech-box"><span>ALMACENAMIENTO</span><strong>${size(m.file_size)}</strong></div><div class="tech-box"><span>AUDIO</span><strong>${e((m.audio_codecs||[]).join(' · ')||'Sin identificar')}</strong></div><div class="tech-box"><span>ARCHIVO EN NAS</span><strong>${m.filesystem_access?'Accesible ✓':'No montado / no accesible'}</strong></div></div><div class="file-list"><div class="detail-section-title">Archivos de origen</div>${(m.files||[]).map(file=>`<div class="file-path">${e(file)}</div>`).join('')||'<div class="file-path">Ruta no disponible en Plex</div>'}</div></div>`;
       $('movie-modal').classList.remove('hidden'); document.body.style.overflow='hidden'; $('modal-close').focus();
@@ -164,7 +166,7 @@
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.go)));
   $('menu-toggle').addEventListener('click', () => $('sidebar').classList.toggle('open'));
   $('refresh-button').addEventListener('click', async () => {
-    try { const data = await getJSON('/api/refresh',{method:'POST'}); toast(data.message); if(window.PLEX_ANALYTICS_REMOTE){await Promise.all([loadStatus(),loadOverview(),loadActivity()]);}else setTimeout(loadStatus,1100); }
+    try { const data = await getJSON('/api/refresh',{method:'POST'}); toast(data.message); if(window.PLEX_ANALYTICS_REMOTE){await Promise.all([loadStatus(),loadOverview(),loadActivity(),insightsUI.refresh()]);}else setTimeout(loadStatus,1100); }
     catch { toast('No se pudo solicitar la actualización.'); }
   });
   document.querySelectorAll('#filter-sub,#filter-quality,#filter-genre,#filter-sort').forEach(select => select.addEventListener('change', () => {state.catalogPage=1;loadCatalog();}));
@@ -178,7 +180,8 @@
   $('modal-close').addEventListener('click',closeMovie);
   $('movie-modal').addEventListener('click',event=>{if(event.target===$('movie-modal'))closeMovie();});
   const activityUI=createPlexActivityUI(state,e,n,text,localDate);
-  async function loadActivity(){try{state.activity=await getJSON('/api/activity');activityUI.render(state.activity);}catch(err){ console.warn('Plex Analytics activity:',err); state.activity={...(state.activity||{}),sessions_error:'No se pudo consultar la actividad.',history_error:'No se pudo actualizar el historial.'}; activityUI.render(state.activity); }}
+  const insightsUI=createPlexInsightsUI(state,e,n,text,size,getJSON,items=>activityUI.setCatalog(items));
+  async function loadActivity(){try{state.activity=await getJSON('/api/activity');activityUI.render(state.activity);if(state.view==='insights')insightsUI.render();}catch(err){ console.warn('Plex Analytics activity:',err); state.activity={...(state.activity||{}),sessions_error:'No se pudo consultar la actividad.',history_error:'No se pudo actualizar el historial.'}; activityUI.render(state.activity);if(state.view==='insights')insightsUI.render(); }}
   Promise.all([loadStatus(),loadOverview(),loadActivity()]).then(()=>{});
   setInterval(()=>{if(!document.hidden)loadStatus();},window.PLEX_ANALYTICS_REMOTE?30000:10000);
   setInterval(()=>{if(!document.hidden)loadOverview();},60000);
